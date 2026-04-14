@@ -1,0 +1,32 @@
+return {
+	{
+		"nvim-treesitter/nvim-treesitter",
+		build = ":TSUpdate", -- Auto-update parsers
+		lazy = false, -- Load early (recommended for treesitter)
+		event = { "BufReadPre", "BufNewFile" },
+		main = "nvim-treesitter.config", -- Important: new module name
+		opts = {
+			highlight = { enable = true },
+			indent = { enable = true },
+			ensure_installed = {
+				"lua",
+				"javascript",
+				"typescript",
+				"tsx",
+				"json",
+				"html",
+				"css",
+				"python",
+				"bash",
+				"vim",
+				"vimdoc",
+				"markdown",
+				"markdown_inline",
+				-- Add more languages as needed
+			},
+			-- Optional but very useful additions:
+			incremental_selection = { enable = true },
+			textobjects = { enable = true },
+		},
+	},
+}
