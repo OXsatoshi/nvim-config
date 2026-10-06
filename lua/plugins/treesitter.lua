@@ -1,103 +1,61 @@
 -- ============================================================
--- treesitter.lua — full web dev parser list
+-- treesitter.lua — web dev parsers + textobjects
+--
+-- IMPORTANT: nvim-treesitter's `main` branch (what lazy-lock.json
+-- pins us to) was a full incompatible rewrite — the old
+-- `configs.setup({highlight=...})` API no longer exists. LazyVim's own
+-- spec already sets this plugin up correctly for the new API, so we
+-- only ever *merge extra opts* here (never define a `config` function),
+-- or LazyVim's working setup gets silently clobbered.
+--
+-- Incremental selection was dropped in the rewrite too — LazyVim's
+-- recommended replacement is flash.nvim's Treesitter selection (`S` in
+-- editor.lua), so we don't try to reimplement it here.
 -- ============================================================
 
 return {
 	{
 		"nvim-treesitter/nvim-treesitter",
-		build = ":TSUpdate",
-		branch = "main",
-		lazy = false,
-		event = { "BufReadPre", "BufNewFile" },
-		config = function()
-			require("nvim-treesitter.config").setup({
-				ensure_installed = {
-					-- Core
-					"lua",
-					"vim",
-					"vimdoc",
-					-- Web dev (your stack)
-					"javascript",
-					"typescript",
-					"tsx",
-					"jsx",
-					"css",
-					"html",
-					-- Config files common in Turborepo / Next.js
-					"json",
-					"jsonc", -- jsonc = JSON with comments (tsconfig.json!)
-					"yaml",
-					"toml",
-					-- Docs
-					"markdown",
-					"markdown_inline",
-					-- Tooling
-					"bash",
-					"regex",
-					-- SQL (for Drizzle raw queries)
-					"sql",
-					-- GraphQL (if you use it with Next.js)
-					"graphql",
-					-- HTTP (for rest-nvim)
-					"http",
-				},
-				sync_install = false,
-				auto_install = true,
-				highlight = {
-					enable = true,
-					additional_vim_regex_highlighting = false,
-				},
-				indent = { enable = true },
-				incremental_selection = {
-					enable = true,
-					keymaps = {
-						init_selection = "<C-space>",
-						node_incremental = "<C-space>",
-						scope_incremental = false,
-						node_decremental = "<bs>",
-					},
-				},
-				-- ← NEW: textobjects for smarter selection (requires plugin below)
-				textobjects = {
-					select = {
-						enable = true,
-						lookahead = true,
-						keymaps = {
-							["af"] = "@function.outer", -- select outer function
-							["if"] = "@function.inner", -- select inner function
-							["ac"] = "@class.outer",
-							["ic"] = "@class.inner",
-							["aa"] = "@parameter.outer", -- select argument
-							["ia"] = "@parameter.inner",
-						},
-					},
-					move = {
-						enable = true,
-						set_jumps = true,
-						goto_next_start = {
-							["]f"] = "@function.outer",
-							["]c"] = "@class.outer",
-						},
-						goto_previous_start = {
-							["[f"] = "@function.outer",
-							["[c"] = "@class.outer",
-						},
-					},
-				},
-			})
-		end,
+		opts = {
+			-- Extra parsers on top of LazyVim's defaults (merged via
+			-- LazyVim's `opts_extend = { "ensure_installed" }`, not overwritten).
+			ensure_installed = {
+				-- Config files common in Turborepo / Next.js
+				"jsonc", -- jsonc = JSON with comments (tsconfig.json!)
+				"yaml",
+				"toml",
+				-- SQL (for Drizzle raw queries)
+				"sql",
+				-- GraphQL (if you use it with Next.js)
+				"graphql",
+				-- HTTP (for rest-nvim) — also added in integrations.lua
+				"http",
+			},
+		},
 	},
 
-	-- ← NEW: textobjects plugin (needed for af/if etc. above)
+	-- Textobjects: LazyVim's own spec already wires up `move` (]f, [f, etc.)
+	-- via its own `config` function (which we must NOT replace). The new
+	-- textobjects API no longer auto-generates keymaps from a `select.keymaps`
+	-- table — each one has to be a real keymap that calls select_textobject()
+	-- directly, so we add these as extra `keys` instead (lazy.nvim merges
+	-- `keys` entries from multiple specs targeting the same plugin, unlike
+	-- `config`, which only the last one wins).
 	{
 		"nvim-treesitter/nvim-treesitter-textobjects",
-		dependencies = "nvim-treesitter/nvim-treesitter",
+		opts = {
+			select = { lookahead = true }, -- jump forward to the nearest match
+		},
+		keys = {
+			{ "af", function() require("nvim-treesitter-textobjects.select").select_textobject("@function.outer", "textobjects") end, mode = { "x", "o" }, desc = "Select outer function" },
+			{ "if", function() require("nvim-treesitter-textobjects.select").select_textobject("@function.inner", "textobjects") end, mode = { "x", "o" }, desc = "Select inner function" },
+			{ "ac", function() require("nvim-treesitter-textobjects.select").select_textobject("@class.outer", "textobjects") end, mode = { "x", "o" }, desc = "Select outer class" },
+			{ "ic", function() require("nvim-treesitter-textobjects.select").select_textobject("@class.inner", "textobjects") end, mode = { "x", "o" }, desc = "Select inner class" },
+			{ "aa", function() require("nvim-treesitter-textobjects.select").select_textobject("@parameter.outer", "textobjects") end, mode = { "x", "o" }, desc = "Select outer argument" },
+			{ "ia", function() require("nvim-treesitter-textobjects.select").select_textobject("@parameter.inner", "textobjects") end, mode = { "x", "o" }, desc = "Select inner argument" },
+		},
 	},
 
-	-- ← NEW: auto-close and rename HTML/JSX tags
-	{
-		"windwp/nvim-ts-autotag",
-		event = { "BufReadPre", "BufNewFile" },
-		opts = {},
-	},
+	-- nvim-ts-autotag (auto-close/rename HTML/JSX tags) is already a
+	-- LazyVim default — nothing to add here.
 }

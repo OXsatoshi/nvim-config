@@ -142,9 +142,11 @@ return {
 		end,
 		keys = {
 			{
-
-				"<leader>d",
+				-- was <leader>d, which collided with the diagnostics float
+				-- keymap in config/keymaps.lua — moved under a DB-specific prefix.
+				"<leader>Sd",
 				"<cmd>NvimTreeClose<cr><cmd>tabnew<cr><bar><bar><cmd>DBUI<cr>",
+				desc = "Open DBUI",
 			},
 		},
 	},

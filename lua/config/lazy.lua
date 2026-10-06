@@ -24,7 +24,7 @@ require("lazy").setup({
 				colorscheme = "sonokai",
 				news = {
 					lazyvim = true,
-					neovim  = true,
+					neovim = true,
 				},
 			},
 		},
@@ -36,14 +36,13 @@ require("lazy").setup({
 		{ import = "lazyvim.plugins.extras.lang.json" },
 		{ import = "lazyvim.plugins.extras.lang.tailwind" },
 		-- ← NEW: add these for better web dev support
-		{ import = "lazyvim.plugins.extras.lang.css" },    -- CSS modules support
 		-- Utilities
 		{ import = "lazyvim.plugins.extras.util.mini-hipatterns" },
 		-- Your custom plugins
 		{ import = "plugins" },
 	},
 	defaults = {
-		lazy    = false,
+		lazy = false,
 		version = false,
 	},
 	dev = {
@@ -52,7 +51,7 @@ require("lazy").setup({
 	checker = { enabled = true },
 	performance = {
 		cache = { enabled = true },
-		rtp   = {
+		rtp = {
 			disabled_plugins = {
 				"gzip",
 				"netrwPlugin",

@@ -204,6 +204,7 @@ return {
       groups = {
         ["<Leader>h"] = "Harpoon",
         ["<Leader>s"] = "Search",
+        ["<Leader>S"] = "DB",
         ["<Leader>g"] = "Git",
         ["<Leader>r"] = "REST / Debug",
         ["<Leader>f"] = "Format",

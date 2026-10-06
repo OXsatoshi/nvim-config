@@ -8,7 +8,7 @@ return {
 		"mason-org/mason.nvim",
 		opts = function(_, opts)
 			vim.list_extend(opts.ensure_installed, {
-				-- Web dev (primary stackwilliamboman/mason.nvim)
+				-- Web dev (primary stack)
 				"typescript-language-server", -- TS/JS/React/Next.js
 				"tailwindcss-language-server", -- Tailwind CSS
 				"css-lsp", -- CSS + CSS Modules
@@ -31,7 +31,11 @@ return {
 		"mason-org/mason-lspconfig.nvim",
 		dependencies = { "mason-org/mason.nvim", "neovim/nvim-lspconfig" },
 		opts = {
-			automatic_installation = true,
+			-- `automatic_installation` was removed in mason-lspconfig 2.0 (no
+			-- longer compatible with the vim.lsp.config native mechanism).
+			-- `automatic_enable` replaces it and defaults to `true`, so nothing
+			-- extra is needed — servers below still get installed via
+			-- `ensure_installed` and auto-enabled once installed.
 			ensure_installed = {
 				"ts_ls", -- TypeScript/JavaScript/React/Next.js
 				"tailwindcss", -- Tailwind CSS
@@ -83,19 +87,35 @@ return {
 						"typescript",
 						"typescriptreact",
 					},
-					-- Turborepo: scan all packages for tailwind config
-					root_dir = require("lspconfig.util").root_pattern(
-						"tailwind.config.ts",
+					-- IMPORTANT: use the native `root_markers` list, not the old
+					-- `root_dir = lspconfig.util.root_pattern(...)` function form.
+					-- The two don't compose reliably under Neovim's native
+					-- vim.lsp.config/vim.lsp.enable framework — mixing an async
+					-- `root_dir` function with the server's own
+					-- `workspace_required = true` default is what was causing
+					-- tailwindcss to silently never start (no error, no client,
+					-- nothing). `root_markers` is the modern, synchronous,
+					-- known-working equivalent — it's also what LazyVim's own
+					-- `html`/`emmet` server configs use.
+					root_markers = {
 						"tailwind.config.js",
 						"tailwind.config.cjs",
+						"tailwind.config.mjs",
+						"tailwind.config.ts",
+						"postcss.config.js",
+						"postcss.config.cjs",
+						"postcss.config.mjs",
+						"postcss.config.ts",
 						"package.json",
-						".git"
-					),
+						"node_modules",
+						".git",
+					},
 					settings = {
 						tailwindCSS = {
+							-- Support cn(), clsx(), cva(), tv() patterns common in web dev
+							classFunctions = { "cva", "clsx", "cn", "cx", "tv" },
 							experimental = {
 								classRegex = {
-									-- Support cn(), clsx(), cva() patterns common in web dev
 									{ "cn\\(([^)]*)\\)", "[\"'`]([^\"'`]*).*?[\"'`]" },
 									{ "clsx\\(([^)]*)\\)", "[\"'`]([^\"'`]*).*?[\"'`]" },
 									{ "cva\\(([^)]*)\\)", "[\"'`]([^\"'`]*).*?[\"'`]" },
@@ -131,15 +151,12 @@ return {
 					},
 				},
 
-				-- ESLint (auto-fix on save)
-				eslint = {
-					on_attach = function(_, bufnr)
-						vim.api.nvim_create_autocmd("BufWritePre", {
-							buffer = bufnr,
-							command = "EslintFixAll",
-						})
-					end,
-				},
+				-- ESLint: no custom on_attach needed. The `linting.eslint` extra
+				-- (imported in config/lazy.lua) already registers eslint as a
+				-- secondary LazyVim formatter and handles fix-on-save through
+				-- the normal format pipeline — `:EslintFixAll` isn't a real
+				-- command in modern eslint-lsp, calling it just errors.
+				eslint = {},
 			},
 		},
 	},
@@ -168,10 +185,6 @@ return {
 				lua = { "stylua" },
 				sql = { "sqlfmt" },
 			},
-			format_on_save = {
-				timeout_ms = 2000,
-				lsp_fallback = true,
-			},
 		},
 	},
 
@@ -197,10 +210,7 @@ return {
 			})
 
 			-- JS/TS debugging via vscode-js-debug
-
-			-- JS/TS debugging via vscode-js-debug
 			require("dap-vscode-js").setup({
-				-- Correct path
 				debugger_path = vim.fn.stdpath("data") .. "/lazy/vscode-js-debug",
 				adapters = { "pwa-node", "pwa-chrome", "pwa-msedge", "node-terminal", "pwa-extensionHost" },
 			})

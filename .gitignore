@@ -1,0 +1,8 @@
+# Vim/Neovim backup, swap, and undo files
+*~
+*.swp
+*.swo
+.netrwhist
+
+# macOS
+.DS_Store
